@@ -22,7 +22,7 @@
     
 - **CSV Export**: Export analysis results for reporting.
     
-![](https://i.imgur.com/JG0UEiw.png)
+![](https://i.imgur.com/T2DrIfe.png)
 
 
 ## 🚀 Getting Started
@@ -45,8 +45,8 @@
 Clone the repository:
 
 ```
-git clone [https://github.com/oxygen28/threat-pulse.git](https://github.com/oxygen28/threat-pulse.git)
-cd threat-pulse
+git clone https://github.com/oxygen28/Threat-Pulse.git
+cd Threat-Pulse
 
 ```
 
@@ -117,7 +117,7 @@ threat-pulse/
 
 ## 🛡️ Note
 
-This tool is intended for security research and defensive purposes and is meant to be run locally. Vibe coded with Gemeni.
+This tool is intended for security research and defensive purposes and is meant to be run locally. Vibe coded with Gemini.
 
 ## 📄 License
 
