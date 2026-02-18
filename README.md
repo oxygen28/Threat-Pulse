@@ -38,7 +38,7 @@ Bulk **Scan:**
 ### Option A — plain Python
 
 ```bash
-git clone <repo> && cd threatpulse
+git clone https://github.com/oxygen28/Threat-Pulse.git && cd threatpulse
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
