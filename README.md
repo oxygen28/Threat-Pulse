@@ -1,6 +1,6 @@
 # ThreatPulse
 
-A self-hosted threat intelligence tool for scanning IPs, domains, URLs, and file hashes against multiple providers (AbuseIPDB, VirusTotal, AlienVault OTX).
+A self-hosted threat intelligence tool for scanning IPs, domains, URLs, and file hashes against multiple providers (AbuseIPDB, VirusTotal, AlienVault OTX, and URLScan).
 
 ```
 threatpulse/
