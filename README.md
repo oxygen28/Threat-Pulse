@@ -1,124 +1,138 @@
-# Threat Pulse 📡
+# ThreatPulse
 
-**Threat Pulse** is a unified IP reputation intelligence dashboard designed for SOC analysts and security researchers. It aggregates data from multiple threat intelligence feeds into a single, modern interface, allowing for quick verdict determination on suspicious IP addresses.
-
-## ✨ Features
-
-- **Multi-Source Intelligence**: Simultaneous queries to:
-    
-    - [VirusTotal](https://www.virustotal.com/ "null") (Malicious counts, ASN)
-        
-    - [AbuseIPDB](https://www.abuseipdb.com/ "null") (Confidence score, usage type, country, ISP)
-        
-    - [AlienVault OTX](https://otx.alienvault.com/ "null") (Pulse counts, latest indicators)
-        
-- **Smart Rate Limiting**: Built-in queuing system that respects API rate limits (specifically optimized for VirusTotal's free tier 4 req/min).
-    
-- **Bulk Scanning**: Support import `.txt` files containing lists of IPs (auto-cleans noise like bullets or dashes).
-    
-- **Local Caching**: Results are cached locally (`ip_cache.json`) for 7 days to save API credits and speed up re-scans.
-    
-- **Defang Support**: Automatically handles defanged IPs (e.g., `1.1.1[.]1` -> `1.1.1.1`).
-    
-- **CSV Export**: Export analysis results for reporting.
-    
-![](https://i.imgur.com/T2DrIfe.png)
-
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.9+
-    
-- API Keys for:
-    
-    - VirusTotal
-        
-    - AbuseIPDB
-        
-    - AlienVault OTX
-        
-
-### 1. Installation
-
-Clone the repository:
+A self-hosted threat intelligence tool for scanning IPs, domains, URLs, and file hashes against multiple providers (AbuseIPDB, VirusTotal, AlienVault OTX).
 
 ```
-git clone https://github.com/oxygen28/Threat-Pulse.git
-cd Threat-Pulse
-
+threatpulse/
+├── app.py              # Flask routes and API endpoints
+├── core.py             # IOC detection, provider queries, scoring, SQLite cache
+├── templates/
+│   └── index.html      # Single-file web UI
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
 ```
+---
+## Features
 
-Install dependencies (if running locally):
+- **Auto-detection** — paste any IP, domain, URL, or hash
+- **Defang support** — accepts `1[.]1[.]1[.]1`, `hxxps://example[.]com`, etc.
+- **Bulk scanning** — upload a `.txt`/`.csv` file or paste up to 500 indicators at once
+- **7-day cache** — repeated lookups are served from SQLite instantly
+- **History & analytics** — searchable scan log with CSV export
+- **Screenshots** — urlscan.io page screenshots embedded directly in results
 
-```
+**Individual Scan:**
+![](https://i.imgur.com/8u9SN2b.png)
+
+Bulk **Scan:**
+![](https://i.imgur.com/ITul0UF.png)
+
+**Scan History:**
+![](https://i.imgur.com/NHqGdRi.png)
+
+---
+## Quick start
+
+### Option A — plain Python
+
+```bash
+git clone <repo> && cd threatpulse
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
+cp .env.example .env   # add your API keys
+python app.py          # → http://localhost:5000
 ```
 
-### 2. Configuration
+### Option B — Docker
 
-Create a `.env` file in the root directory and add your API keys:
-
-```
-# .env
-VIRUSTOTAL_API_KEY=your_vt_key_here
-ABUSEIPDB_API_KEY=your_abuseipdb_key_here
-OTX_API_KEY=your_otx_key_here
-
+```bash
+cp .env.example .env   # add your API keys
+docker compose up --build   # → http://localhost:5000
 ```
 
-### 3. Usage (Local)
+Scan data is stored in a named Docker volume (`tp-data`) and survives container restarts.
 
-Run the Flask application:
+---
+## API keys
 
-```
-python app.py
+At least one key is required. Results from unconfigured providers are omitted from the score.
 
-```
+| Provider       | URL                                             | Free tier          |
+|----------------|-------------------------------------------------|--------------------|
+| VirusTotal     | https://www.virustotal.com/gui/my-apikey        | 4 req / min        |
+| AbuseIPDB      | https://www.abuseipdb.com/account/api           | 1,000 req / day    |
+| AlienVault OTX | https://otx.alienvault.com/api                  | 10,000 req / hour  |
+| URLScan.io     | https://urlscan.io/user/apikeys                 | 100 scans / day    |
 
-Access the dashboard at `http://localhost:5000`.
+Copy `.env.example` to `.env` and fill in the keys you have.
 
-## 🐳 Docker Support
+---
+## API reference
 
-Threat Pulse is ready for containerization.
+| Method | Path                | Description                                   |
+| ------ | ------------------- | --------------------------------------------- |
+| GET    | `/`                 | Web UI                                        |
+| POST   | `/api/scan`         | Single IOC scan (JSON body, SSE)              |
+| POST   | `/api/bulk`         | Bulk scan (multipart file, SSE)               |
+| GET    | `/api/history`      | Search scan history                           |
+| GET    | `/api/history/<id>` | Full detail for one history entry             |
+| GET    | `/api/analytics`    | Aggregate stats                               |
+| GET    | `/api/export/csv`   | Download history as CSV                       |
+| GET    | `/api/status`       | Provider configuration status                 |
+| GET    | `/api/proxy/image`  | Server-side image proxy (urlscan screenshots) |
 
-**Using Docker Compose (Recommended):**
-
-1. Ensure your `.env` file is configured.
-    
-2. Run:
-    
-    ```
-    docker-compose up --build -d
-    
-    ```
-    
-3. Access at `http://localhost:5000`.
-    
-
-**Note:** The `ip_cache.json` file is mounted as a volume to persist scan data even if the container restarts.
-
-## 📂 Project Structure
-
-```
-threat-pulse/
-├── app.py                 # Flask entry point and routes
-├── logic.py               # Core logic: API querying, caching, rate limiting
-├── templates/
-│   └── index.html         # Frontend dashboard
-├── requirements.txt       # Python dependencies
-├── Dockerfile             # Docker build instructions
-├── docker-compose.yml     # Container orchestration
-└── ip_cache.json          # Local cache (auto-generated)
-
+### POST /api/scan
+```json
+{ "indicator": "1.1.1.1", "force": false }
 ```
 
-## 🛡️ Note
+`force: true` bypasses the 7-day cache and triggers a fresh scan.
 
-This tool is intended for security research and defensive purposes and is meant to be run locally. Vibe coded with Gemini.
+Response is a stream of `text/event-stream` events:
 
-## 📄 License
+```
+data: {"event": "partial", "indicator": "1.1.1.1", ...}
+data: {"event": "final",   "indicator": "1.1.1.1", ...}
+```
 
-This project is licensed under the MIT License.
+### POST /api/bulk
+Multipart form-data, field name `file`.  
+Plain text, one indicator per line. Lines starting with `#` are ignored. Maximum 500 indicators. Duplicates are removed automatically.
+
+### GET /api/history
+
+| Parameter  | Type   | Description                              |
+|------------|--------|------------------------------------------|
+| `q`        | string | Filter by indicator (substring match)    |
+| `verdict`  | string | `Malicious`, `Suspicious`, `Questionable`, or `Clean` |
+| `ioc_type` | string | `ip`, `domain`, `url`, or `hash`        |
+| `limit`    | int    | Results per page (default 50, max 1000)  |
+| `offset`   | int    | Pagination offset                        |
+
+---
+## Scoring
+
+Scores are a weighted sum across available providers:
+
+| Contributor                      | Max points |
+|----------------------------------|------------|
+| VirusTotal malicious engine hits | +90        |
+| AbuseIPDB confidence score       | +40        |
+| OTX pulse count                  | +25        |
+| URLScan.io verdict               | +30        |
+
+| Score    | Verdict      |
+|----------|--------------|
+| 0 – 14   | Clean        |
+| 15 – 39  | Questionable |
+| 40 – 69  | Suspicious   |
+| 70 – 100 | Malicious    |
+
+---
+## Notes
+
+- Results are cached for **7 days** in `data/threat_pulse.db`.
+- URLScan.io screenshots may take up to 70 seconds to appear while the remote scan processes.

@@ -1,13 +1,14 @@
-version: '3.8'
 services:
   threat-pulse:
     build: .
+    container_name: threat-pulse
     ports:
       - "5000:5000"
     volumes:
-      - ./ip_cache.json:/app/ip_cache.json
-    environment:
-      - VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
-      - ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
-      - OTX_API_KEY=${OTX_API_KEY}
-    restart: always
+      - tp-data:/home/app/data      # SQLite database persists here
+    env_file:
+      - .env
+    restart: unless-stopped
+
+volumes:
+  tp-data:
